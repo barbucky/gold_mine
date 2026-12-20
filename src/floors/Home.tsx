@@ -94,10 +94,12 @@ export function Home({ onSeeAll, onOpenObjet, onOpenBackup }: HomeProps) {
   const dateDuJour = maintenant.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 
   const sallesParId = new Map(salles.map((s) => [s.id, s]))
-  const nombreObjets = objets.reduce((total, o) => total + quantiteObjet(o), 0)
+  // Un objet consommé (ex. bouteille bue) n'est plus compté ni mis en avant à l'accueil.
+  const objetsActifs = objets.filter((o) => !o.consomme)
+  const nombreObjets = objetsActifs.reduce((total, o) => total + quantiteObjet(o), 0)
   const debutMois = new Date(maintenant.getFullYear(), maintenant.getMonth(), 1)
-  const ajoutsCeMois = objets.filter((o) => o.creeLe >= debutMois).reduce((total, o) => total + quantiteObjet(o), 0)
-  const recents = [...objets].sort((a, b) => b.creeLe.getTime() - a.creeLe.getTime()).slice(0, NB_RECENTS)
+  const ajoutsCeMois = objetsActifs.filter((o) => o.creeLe >= debutMois).reduce((total, o) => total + quantiteObjet(o), 0)
+  const recents = [...objetsActifs].sort((a, b) => b.creeLe.getTime() - a.creeLe.getTime()).slice(0, NB_RECENTS)
 
   const joursDepuisSauvegarde = derniereSauvegarde ? Math.floor((maintenant.getTime() - derniereSauvegarde.getTime()) / 86_400_000) : null
   const rappelSauvegarde = objets.length > 0 && (joursDepuisSauvegarde === null || joursDepuisSauvegarde > RAPPEL_SAUVEGARDE_JOURS)

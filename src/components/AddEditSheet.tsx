@@ -6,6 +6,7 @@ import { importerPhoto, copierPhotoSouhaitVersObjet } from '../db/photos'
 import { obtenirSouhait, supprimerSouhait } from '../db/souhaits'
 import { Vitrine } from './Vitrine'
 import { ChampAutocomplete } from './ChampAutocomplete'
+import { StarRating } from './StarRating'
 import { ChampSalle } from './ChampSalle'
 import { useReducedMotion } from '../lib/useReducedMotion'
 import type { ChampPersonnalise, ValeurChamp } from '../db/types'
@@ -75,6 +76,7 @@ type EtatFormulaire = {
   provenance: string
   reference: string
   localisation: string
+  note: string
   description: string
   details: Record<string, ValeurChampFormulaire>
 }
@@ -100,6 +102,7 @@ const FORMULAIRE_VIDE: EtatFormulaire = {
   provenance: '',
   reference: '',
   localisation: '',
+  note: '',
   description: '',
   details: {},
 }
@@ -163,6 +166,9 @@ export const AddEditSheet = forwardRef<AddEditSheetHandle, AddEditSheetProps>(fu
   function openForNew(opener: HTMLElement | null) {
     overlayRef.current?.getAnimations().forEach((a) => a.cancel())
     sheetRef.current?.getAnimations().forEach((a) => a.cancel())
+    // Le panneau garde son défilement d'une ouverture à l'autre (il reste dans le DOM, juste
+    // masqué) — on repart toujours du sommet du formulaire à chaque ouverture.
+    sheetRef.current?.scrollTo(0, 0)
     openerRef.current = opener
     setMode('new')
     setObjetId(null)
@@ -175,6 +181,9 @@ export const AddEditSheet = forwardRef<AddEditSheetHandle, AddEditSheetProps>(fu
     if (!souhait) return
     overlayRef.current?.getAnimations().forEach((a) => a.cancel())
     sheetRef.current?.getAnimations().forEach((a) => a.cancel())
+    // Le panneau garde son défilement d'une ouverture à l'autre (il reste dans le DOM, juste
+    // masqué) — on repart toujours du sommet du formulaire à chaque ouverture.
+    sheetRef.current?.scrollTo(0, 0)
     openerRef.current = opener
     setMode('new')
     setObjetId(null)
@@ -195,6 +204,9 @@ export const AddEditSheet = forwardRef<AddEditSheetHandle, AddEditSheetProps>(fu
     if (!objet) return
     overlayRef.current?.getAnimations().forEach((a) => a.cancel())
     sheetRef.current?.getAnimations().forEach((a) => a.cancel())
+    // Le panneau garde son défilement d'une ouverture à l'autre (il reste dans le DOM, juste
+    // masqué) — on repart toujours du sommet du formulaire à chaque ouverture.
+    sheetRef.current?.scrollTo(0, 0)
     openerRef.current = opener
     setMode('edit')
     setObjetId(id)
@@ -215,6 +227,7 @@ export const AddEditSheet = forwardRef<AddEditSheetHandle, AddEditSheetProps>(fu
       provenance: objet.provenance,
       reference: objet.reference ?? '',
       localisation: objet.localisation ?? '',
+      note: objet.note?.toString() ?? '',
       description: objet.description,
       details: Object.fromEntries(
         Object.entries(objet.details).map(([nomChamp, valeur]) => {
@@ -361,6 +374,7 @@ export const AddEditSheet = forwardRef<AddEditSheetHandle, AddEditSheetProps>(fu
         provenance: form.provenance.trim(),
         reference: form.reference.trim() || undefined,
         localisation: form.localisation.trim() || undefined,
+        note: form.note ? Math.max(0.5, Math.min(10, Number(form.note))) : undefined,
         description: form.description.trim(),
         details: versDetailsFinales(form.details),
       }
@@ -570,6 +584,16 @@ export const AddEditSheet = forwardRef<AddEditSheetHandle, AddEditSheetProps>(fu
               onChange={(e) => setForm((f) => ({ ...f, localisation: e.target.value }))}
             />
           </div>
+
+          {salleChoisie?.suiviConsommable && (
+            <div className="field">
+              <label>Note (sur 10)</label>
+              <StarRating value={Number(form.note) || 0} onChange={(v) => setForm((f) => ({ ...f, note: v.toString() }))} />
+              <p className="note">
+                {form.note ? `${form.note} / 10 — ` : ''}Pour te souvenir, par exemple, d&rsquo;un domaine à racheter.
+              </p>
+            </div>
+          )}
 
           <div className="field">
             <label htmlFor="fNote">Notes</label>

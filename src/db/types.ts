@@ -26,6 +26,9 @@ export type Salle = {
   champsPersonnalises: ChampPersonnalise[]
   /** Logo/icône de la collection (toujours ré-encodé en PNG carré à l'import, quel que soit le format d'origine). */
   icone?: Blob
+  /** Active le suivi « consommé » (bascule + grisage, bouchon) et la note (1-10) sur les objets
+   *  de cette salle — pensé pour une collection de produits consommables (ex. vins). */
+  suiviConsommable?: boolean
 }
 
 export type Objet = {
@@ -55,6 +58,12 @@ export type Objet = {
   inventaire: string
   description: string
   favori: boolean
+  /** Marqué « consommé » (ex. bouteille bue) — n'est plus compté dans les totaux actifs de la
+   *  salle, mais reste visible (grisé) dans la liste. Seulement pertinent si la salle a activé
+   *  `suiviConsommable`. */
+  consomme?: boolean
+  /** Note en étoiles sur 10, par pas de 0,5 (ex. 9,5), ex. pour se souvenir d'un domaine à racheter. */
+  note?: number
   creeLe: Date
   modifieLe: Date
   /** Champs personnalisés propres à cet objet (clé → valeur). */

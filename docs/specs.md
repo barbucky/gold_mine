@@ -300,7 +300,7 @@ Panneau qui monte depuis le bas (460 ms) sur un fond flouté (flou 14 px, voile 
 
 \- Fermeture : ×, tap hors du panneau, Échap. Le focus revient à l'élément d'origine.
 
-\- Menu « ⋯ » : modifier, déplacer vers une autre salle, partager, supprimer. \*\*\[à concevoir]\*\*
+\- Menu « ⋯ » : modifier, supprimer. \*\*\[validé]\*\* « Déplacer vers une autre salle » et « Partager » retirés (jugés inutiles à l'usage).
 
 \### 4.5 Favoris \[validé]
 
@@ -360,7 +360,7 @@ Stockage local IndexedDB (Dexie.js). Aucune donnée ne quitte le téléphone. De
 
 ```
 
-salles    id, numero ("I", "II"…), nom, ordre, creeLe,
+salles    id, numero ("I", "II"…), nom, ordre, creeLe, suiviConsommable? (bool, ex. Vins),
 
 &#x20;         champsPersonnalises ({nom, type: "texte"|"progression"}\[],
 
@@ -374,7 +374,9 @@ objets    id, salleId, nom, marque, dateAffichee ("Circa 1956"),
 
 &#x20;         provenance, reference?, localisation? (emplacement physique), inventaire ("2026.118"),
 
-&#x20;         description, favori (bool), creeLe, modifieLe, details (par champ : string si "texte",
+&#x20;         description, favori (bool), consomme? (bool), note? (1-10), creeLe, modifieLe,
+
+&#x20;         details (par champ : string si "texte",
 
 &#x20;         {du, au, total?, complet} si "progression" — ex. {"Club":"PSG", "Volumes":{"du":1,"au":6,"total":25,"complet":false}})
 
@@ -537,6 +539,10 @@ Chaque étape se termine par un test sur téléphone et un commit.
 
 | 22 | Total de la série + jauge de progression (champ progression) | Une jauge remplace la bascule « Série complète » dès qu'un total est renseigné |
 
+| 23 | Menu « ⋯ » réduit (Modifier/Supprimer) + valeur estimée sur la fiche | Pastille « Est. » distincte à côté du prix d'achat, si renseignée |
+
+| 24 | Suivi « consommé » + note (1-10), activable par salle (ex. Vins) | Un objet consommé sort des totaux mais reste visible, grisé, avec sa note |
+
 &#x20;
 
 \---
@@ -557,9 +563,9 @@ Chaque étape se termine par un test sur téléphone et un commit.
 
 5\. \*\*Contenu des tuiles\*\* de l'accueil.
 
-6\. \*\*Actions du menu « ⋯ »\*\*.
+6\. \*\*Actions du menu « ⋯ »\*\* — tranché : Modifier et Supprimer uniquement.
 
-7\. \*\*Valeur\*\* — tranché : \*\*`prixAchat` affiché partout\*\* (listes, accueil, fiche), sans mention « valeur estimée ». `prixRevente` reste dans les données mais n'est affiché nulle part pour l'instant.
+7\. \*\*Valeur\*\* — tranché : \*\*`prixAchat` affiché partout\*\* (listes, accueil, fiche), sans mention « valeur estimée ». `prixRevente`, quand renseigné, est désormais affiché sur la fiche objet uniquement, à côté du prix d'achat, dans une pastille de couleur distincte avec la mention « Est. ».
 
 &#x20;
 

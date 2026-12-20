@@ -110,6 +110,10 @@ export function ManageSallesSheet({ open, onClose, onToast }: ManageSallesSheetP
     setNouveauChampType('texte')
   }
 
+  async function toggleSuiviConsommable(salle: Salle) {
+    await modifierSalle(salle.id!, { suiviConsommable: !salle.suiviConsommable })
+  }
+
   async function ajouterChamp() {
     const salle = salles?.find((s) => s.id === champsSalleId)
     const nom = nouveauChampNom.trim()
@@ -247,6 +251,15 @@ export function ManageSallesSheet({ open, onClose, onToast }: ManageSallesSheetP
         >
           <div className="mini-dialog">
             <h3>Champs personnalisés — {salleChamps.nom}</h3>
+            <label className="switch-row">
+              <span>Suivi « consommé » et note (collection consommable, ex. vins)</span>
+              <input
+                type="checkbox"
+                role="switch"
+                checked={salleChamps.suiviConsommable ?? false}
+                onChange={() => toggleSuiviConsommable(salleChamps)}
+              />
+            </label>
             {salleChamps.champsPersonnalises.length > 0 && (
               <ul className="champ-manage-list">
                 {salleChamps.champsPersonnalises.map((champ) => (

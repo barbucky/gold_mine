@@ -28,6 +28,9 @@ function App() {
   const [introVisible, setIntroVisible] = useState(true)
   const [backupOuvert, setBackupOuvert] = useState(false)
   const [gestionSallesOuverte, setGestionSallesOuverte] = useState(false)
+  // Salle à ouvrir directement au prochain affichage de « Mes collections » (ex. depuis la fiche
+  // d'un objet ouverte à l'accueil) — lue une seule fois au montage, puis effacée.
+  const [salleCible, setSalleCible] = useState<number | null>(null)
   const elevatorRef = useRef<ElevatorHandle>(null)
   const objectSheetRef = useRef<ObjectSheetHandle>(null)
   const addEditRef = useRef<AddEditSheetHandle>(null)
@@ -73,12 +76,24 @@ function App() {
     addEditRef.current?.openFromSouhait(souhaitId, opener)
   }
 
+  async function voirDansCollection(salleId: number) {
+    setSalleCible(salleId)
+    await goTo(1)
+    setSalleCible(null)
+  }
+
   function renderFloor() {
     switch (current) {
       case 0:
         return <Home onSeeAll={() => goTo(1)} onOpenObjet={openObjet} onOpenBackup={() => setBackupOuvert(true)} />
       case 1:
-        return <Collections onOpenObjet={openObjet} onOpenGestionSalles={() => setGestionSallesOuverte(true)} />
+        return (
+          <Collections
+            onOpenObjet={openObjet}
+            onOpenGestionSalles={() => setGestionSallesOuverte(true)}
+            salleInitiale={salleCible}
+          />
+        )
       case ETAGE_WISHLIST:
         return <Wishlist onOpenSouhait={ouvrirSouhait} onAchete={marquerAchete} />
       default:
@@ -101,7 +116,7 @@ function App() {
       {toast && <div className="toast">{toast}</div>}
       <ElevatorPanel current={current} disabled={busy} onGo={goTo} />
       <Elevator ref={elevatorRef} />
-      <ObjectSheet ref={objectSheetRef} onToast={setToast} onEdit={editObjet} />
+      <ObjectSheet ref={objectSheetRef} onToast={setToast} onEdit={editObjet} onVoirDansCollection={voirDansCollection} />
       <AddEditSheet ref={addEditRef} onToast={setToast} />
       <WishlistSheet ref={wishlistSheetRef} onToast={setToast} />
       <BackupSheet open={backupOuvert} onClose={() => setBackupOuvert(false)} onToast={setToast} />

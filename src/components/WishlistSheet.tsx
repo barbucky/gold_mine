@@ -68,6 +68,7 @@ export const WishlistSheet = forwardRef<WishlistSheetHandle, WishlistSheetProps>
   function openForNew(opener: HTMLElement | null) {
     overlayRef.current?.getAnimations().forEach((a) => a.cancel())
     sheetRef.current?.getAnimations().forEach((a) => a.cancel())
+    sheetRef.current?.scrollTo(0, 0)
     openerRef.current = opener
     setMode('new')
     setSouhaitId(null)
@@ -80,6 +81,7 @@ export const WishlistSheet = forwardRef<WishlistSheetHandle, WishlistSheetProps>
     if (!souhait) return
     overlayRef.current?.getAnimations().forEach((a) => a.cancel())
     sheetRef.current?.getAnimations().forEach((a) => a.cancel())
+    sheetRef.current?.scrollTo(0, 0)
     openerRef.current = opener
     setMode('edit')
     setSouhaitId(id)

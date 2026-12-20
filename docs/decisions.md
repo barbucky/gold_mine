@@ -570,4 +570,74 @@ Format : \*\*décision\*\* — raison / précision. ❌ = option refusée.
 
 \- \*\*Bug corrigé : jauge de la fiche objet bien plus épaisse que prévu (22,8 px au lieu de 2 px), malgré un CSS en apparence correct\*\* : `.d-facts div` utilisait un sélecteur \*\*descendant\*\* (espace) plutôt qu'\*\*enfant direct\*\* (`>`), pensé à l'origine pour ne cibler que les lignes de fait (`<div><dt>/<dd></div>`) juste sous `.d-facts` — mais un sélecteur descendant matche n'importe quel `<div>` imbriqué à n'importe quelle profondeur, y compris `.jauge` niché plus bas dans le `<dd>`. Elle héritait donc de `padding-block: 11px` destiné aux lignes, pas à la jauge (confirmé via le modèle de boîte de l'inspecteur : hauteur de contenu 0, padding 11 + 11). Corrigé en `.d-facts > div`. Diagnostic entièrement fait à distance (navigation privée pour écarter le cache/service worker, comparaison du CSS/JS réellement servi par le serveur local, puis lecture du modèle de boîte fournie par l'utilisateur) — utile si un bug similaire se reproduit avec un autre sélecteur descendant trop large dans ce fichier.
 
+\- \*\*Jauge de la fiche, ajustements finaux\*\* : hauteur relevée de 2 à 5 puis 9 px (« trop petite » à l'usage une fois le vrai bug corrigé). Une tentative d'empiler le libellé « TOMES » au-dessus du contenu (pour laisser la jauge prendre toute la largeur de la carte) a été \*\*refusée\*\* — casse l'alignement avec les autres lignes de faits (Emplacement, Provenance…), jugé plus important que la largeur. Une réduction de la colonne de libellé (7,5rem → 6rem) pour cette seule ligne a aussi été refusée, même raison (désaligne « Tome X sur Y » par rapport aux autres valeurs). \*\*Largeur finalement doublée\*\* (`width: 200%`) en laissant déborder au-delà de sa colonne : `body { overflow: hidden }` (déjà en place) garantit qu'aucun débordement ne peut dépasser la page, donc pas de risque de défilement horizontal cassé.
+
+&#x20;
+
+\### Menu « ⋯ » réduit, valeur estimée affichée sur la fiche (étape 23)
+
+&#x20;
+
+\- \*\*« Déplacer vers une autre salle » et « Partager » retirés du menu « ⋯ »\*\* (fiche objet) : jugés inutiles à l'usage. Ne restent que Modifier et Supprimer. Question ouverte § 9.6 tranchée en conséquence.
+
+\- \*\*`prixRevente` (valeur estimée) affichée sur la fiche objet uniquement\*\*, à côté du prix d'achat, dans une pastille de même forme (`.pill`) mais de couleur distincte (`var(--muted)`, un bleu-gris déjà utilisé ailleurs dans l'app, plutôt qu'une nouvelle couleur hors palette) avec la mention « Est. » en petites capitales devant le montant — reste dans la palette bleu nuit + or (règle non négociable), la distinction se fait par la teinte \*\*dans\*\* la palette, pas par une couleur ajoutée. Ne s'affiche que si `prixRevente` est renseigné. N'apparaît pas dans les listes (Mes collections, Accueil) — seule la fiche, comme demandé.
+
+&#x20;
+
+\### Suivi « consommé » et note, pour les collections consommables (ex. vins) — étape 24
+
+&#x20;
+
+\- \*\*Fonctionnalité générique activable par salle\*\* (`Salle.suiviConsommable`, bascule dans « Gérer les salles » → Renommer), plutôt que codée en dur pour une salle nommée « Vins » : cohérent avec le reste de l'app (champs personnalisés, progression, associations sont déjà tous des mécanismes génériques activés par salle), et réutilisable plus tard pour une autre collection consommable (whisky, parfums…) sans rien recoder. L'utilisateur ne l'active que sur sa salle Vins.
+
+\- \*\*`Objet.consomme?: boolean`\*\* : un objet consommé \*\*sort des totaux actifs partout\*\* (nombre d'objets et valeur, dans « Mes collections », l'accueil et les statistiques) mais reste visible, grisé (`opacity:.45/.55` + `grayscale`), dans la liste de sa salle et sur sa propre fiche — jamais masqué, pour garder l'historique (note, prix, domaine…) consultable. Portée volontairement large (pas seulement « Mes collections » comme demandé initialement) pour qu'un objet consommé affiche toujours la même histoire partout, par cohérence avec la décision prise pour l'étape 18.
+
+\- \*\*Icône dédiée : un bouchon de liège\*\* (`CorkToggle`), pas une variante de la pièce des favoris — même logique de couleur (gris = en cave, doré = consommé) mais une forme totalement différente pour ne jamais confondre les deux marqueurs, qui peuvent cohabiter sur le même objet (un vin favori peut aussi être consommé).
+
+\- \*\*`Objet.note?: number` (1 à 10)\*\*, saisi via un stepper dans le formulaire (uniquement affiché si la salle a activé le suivi), affiché sur la fiche sous forme de jauge — réutilise directement le composant jauge construit pour la progression des séries, plutôt que d'inventer un nouveau widget de notation (étoiles explicitement exclues par la règle des favoris, qui s'applique par analogie ici pour éviter toute confusion visuelle avec un système de notation à étoiles classique).
+
+\- \*\*Les deux icônes d'action (favori + bouchon) s'empilent dans la même colonne étroite\*\* (`.item-actions`, repris identique sur la fiche et dans la liste) plutôt que d'élargir la ligne : évite de perturber la mise en page des salles qui n'activent pas le suivi.
+
+\- \*\*Bascule déplacée de « Renommer » vers « Champs »\*\* (dans « Gérer les salles ») : jugé peu intuitif dans le dialogue de renommage, qui ne concerne que numéro/nom/icône. « Champs » est l'endroit où se configurent déjà les autres mécanismes optionnels par salle (champs personnalisés) — un meilleur voisinage logique, même si le suivi consommable n'est techniquement pas un « champ personnalisé ».
+
+\- \*\*Bouchon recoloré aux teintes naturelles du liège\*\* (brun clair/beige, fixe dans le SVG) plutôt que le couple gris/or des favoris : couleur naturelle tant que l'objet est en cave, grisé (`grayscale` + assombri) une fois consommé/archivé — le changement d'état passe par un filtre CSS, pas par un changement de teinte de remplissage.
+
+&#x20;
+
+\### Remonter vers la collection depuis la fiche objet (étape 25)
+
+&#x20;
+
+\- \*\*La ligne « Emplacement » de la fiche devient un lien tappable\*\*, plutôt qu'un nouveau bouton dédié : ferme la fiche et ouvre directement la bonne salle dans « Mes collections », quel que soit l'étage d'où la fiche a été ouverte (pas seulement l'accueil). Même principe que les liens « Associations »/« Objets liés » déjà cliquables sur la fiche.
+
+\- \*\*Salle cible passée en prop à `Collections`, lue une seule fois à l'initialisation de son état\*\* (`useState(salleInitiale ?? null)`) plutôt qu'avec un `useEffect` réactif : `Collections` est de toute façon démonté/remonté à chaque fois qu'on quitte puis revient sur cet étage (rendu conditionnel par type de composant dans `renderFloor`), donc lire la prop une seule fois au montage suffit — pas besoin d'un ref impératif ni d'un effet. Réinitialisée à `null` côté `App` juste après la navigation, pour qu'un passage ultérieur par le bouton d'ascenseur normal rouvre bien la liste des salles plutôt que de rouvrir la même salle par erreur.
+
+&#x20;
+
+\### Note en étoiles plutôt qu'un nombre (étape 26)
+
+&#x20;
+
+\- \*\*`Objet.note` passe d'un entier 1-10 (stepper) à un nombre 0,5-10 par pas de 0,5, affiché/saisi en étoiles\*\* (10 étoiles, demi-étoile possible, ex. 9,5/10) — demandé explicitement après usage du stepper numérique. Composant `StarRating` dédié, séparé de la pièce des favoris et du bouchon consommé (aucune confusion possible entre les trois marqueurs, chacun avec sa propre forme).
+
+\- \*\*Chaque étoile est une seule icône SVG avec deux zones tactiles invisibles superposées\*\* (moitié gauche = `rang − 0,5`, moitié droite = `rang`) plutôt que deux étoiles séparées par position : plus simple à dessiner (une seule icône, remplissage par `clipPath` plutôt que deux variantes d'image), et la demi-étoile se rend par un simple rectangle de largeur 50 % clippé sur l'étoile dorée, superposé à l'étoile grise de fond.
+
+\- \*\*Affichage en lecture seule sur la fiche\*\* (pas de `onChange` fourni à `StarRating`) : les zones tactiles ne sont rendues que si un gestionnaire de changement est passé, donc le même composant sert à la fois d'affichage (fiche) et de saisie (formulaire) sans code dupliqué.
+
+&#x20;
+
+\### Note directement sur la fiche + dégradé de couleur (étape 27)
+
+&#x20;
+
+\- \*\*La ligne « Note » est désormais toujours affichée sur la fiche\*\* dès que la salle a le suivi consommable activé (plus seulement si une note existe déjà), et devient \*\*interactive\*\* (`onChange` fourni, mêmes zones tactiles que le formulaire) : on note directement depuis la fiche, en plus du formulaire « Modifier » qui reste disponible. Sans note encore saisie, les étoiles démarrent toutes vides (valeur 0) — tapoter dessus enregistre immédiatement via `modifierObjet`, même principe que la bascule « Série complète ».
+
+\- \*\*Dégradé de couleur à 4 paliers sur les étoiles remplies\*\*, calculé dans `StarRating` à partir de la note globale (pas par étoile individuelle) : \*\*❌ demande initiale refusée\*\* (rouge foncé → rouge → orange → or) — contredit explicitement la règle non négociable « bleu nuit + or, aucune couleur en dur » (CLAUDE.md). Confirmé avec l'utilisateur, remplacé par un dégradé \*\*dans\*\* la palette existante : `--muted` (bleu-gris, note ≤ 3) → `--brass-lo` (≤ 5) → `--brass` (≤ 8) → `--brass-hi` (> 8, inchangé) — uniquement des variables déjà utilisées ailleurs dans l'app, aucune couleur neuve.
+
+\- \*\*Écart d'opacité ajouté en complément de la teinte\*\* (0,45 → 0,65 → 0,85 → 1) : les paliers voisins (notamment 5-8 vs 8-10) se distinguaient trop peu par la seule couleur — l'opacité croissante accentue la progression sans introduire de nouvelle teinte. Dernier palier recalé pour inclure la borne 8 elle-même (`< 8` / `>= 8`, plutôt que `<= 8` / `> 8`).
+
+&#x20;
+
+\- \*\*Bug corrigé : le formulaire d'ajout/souhait rouvre toujours en bas de page\*\* : le panneau (`.sheet`) reste dans le DOM entre deux ouvertures (juste masqué), donc sa position de défilement interne persiste d'une utilisation à l'autre — après avoir rempli et soumis un long formulaire, le réouvrir affichait la fin du formulaire précédent. Corrigé par un `scrollTo(0, 0)` explicite à chaque ouverture (`AddEditSheet` et `WishlistSheet`, nouveau objet, depuis un souhait, et modification).
+
 

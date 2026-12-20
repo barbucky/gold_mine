@@ -5,6 +5,8 @@ import { modifierObjet, supprimerObjet } from '../db/objets'
 import { importerPhoto } from '../db/photos'
 import { Pedestal } from './Pedestal'
 import { FavoriteCoin } from './FavoriteCoin'
+import { CorkToggle } from './CorkToggle'
+import { StarRating } from './StarRating'
 import { PiecesJointes } from './PiecesJointes'
 import { SalleIcone } from './SalleIcone'
 import { Vitrine } from './Vitrine'
@@ -22,9 +24,15 @@ export type ObjectSheetHandle = {
 type ObjectSheetProps = {
   onToast: (message: string) => void
   onEdit: (objetId: number, opener: HTMLElement | null) => void
+  /** Ferme la fiche et amène l'utilisateur sur la salle de cet objet dans « Mes collections »
+   *  — utile pour remonter la hiérarchie quand la fiche a été ouverte depuis l'accueil. */
+  onVoirDansCollection: (salleId: number) => void
 }
 
-export const ObjectSheet = forwardRef<ObjectSheetHandle, ObjectSheetProps>(function ObjectSheet({ onToast, onEdit }, ref) {
+export const ObjectSheet = forwardRef<ObjectSheetHandle, ObjectSheetProps>(function ObjectSheet(
+  { onToast, onEdit, onVoirDansCollection },
+  ref,
+) {
   const [objetId, setObjetId] = useState<number | null>(null)
   const [visible, setVisible] = useState(false)
   const [descOuverte, setDescOuverte] = useState(false)
@@ -138,6 +146,23 @@ export const ObjectSheet = forwardRef<ObjectSheetHandle, ObjectSheetProps>(funct
     await modifierObjet(objet.id!, { favori: !objet.favori })
   }
 
+  async function toggleConsomme() {
+    if (!objet) return
+    await modifierObjet(objet.id!, { consomme: !objet.consomme })
+  }
+
+  async function definirNote(valeur: number) {
+    if (!objet) return
+    await modifierObjet(objet.id!, { note: valeur })
+  }
+
+  async function voirDansCollection() {
+    if (!objet) return
+    const salleId = objet.salleId
+    await close()
+    onVoirDansCollection(salleId)
+  }
+
   async function toggleSerieComplete(nomChamp: string, valeur: ValeurProgression, complet: boolean) {
     if (!objet) return
     await modifierObjet(objet.id!, { details: { ...objet.details, [nomChamp]: { ...valeur, complet } } })
@@ -206,24 +231,6 @@ export const ObjectSheet = forwardRef<ObjectSheetHandle, ObjectSheetProps>(funct
                 <button type="button" onClick={handleModifier}>
                   Modifier
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOuvert(false)
-                    onToast('Déplacer vers une autre salle : à venir dans une prochaine version.')
-                  }}
-                >
-                  Déplacer vers une autre salle
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOuvert(false)
-                    onToast('Partager : à venir dans une prochaine version.')
-                  }}
-                >
-                  Partager
-                </button>
                 <button type="button" className="menu-danger" onClick={handleSupprimer}>
                   Supprimer
                 </button>
@@ -237,12 +244,12 @@ export const ObjectSheet = forwardRef<ObjectSheetHandle, ObjectSheetProps>(funct
           </button>
         </div>
 
-        <div className="stage" ref={stageRef}>
+        <div className={`stage${objet?.consomme ? ' stage--consomme' : ''}`} ref={stageRef}>
           <Pedestal objetId={objetId ?? undefined} iconeSalle={salle?.icone} />
         </div>
 
         {objet && (
-          <div className="d-body" ref={bodyRef}>
+          <div className={`d-body${objet.consomme ? ' d-body--consomme' : ''}`} ref={bodyRef}>
             <div className="d-head">
               <div>
                 <h2 className="d-name" id="ficheNom">
@@ -250,12 +257,23 @@ export const ObjectSheet = forwardRef<ObjectSheetHandle, ObjectSheetProps>(funct
                 </h2>
                 <div className="d-brand">{objet.marque}</div>
               </div>
-              <FavoriteCoin pressed={objet.favori} label={`Favori : ${objet.nom}, ${objet.marque}`} onToggle={toggleFavori} />
+              <span className="item-actions">
+                <FavoriteCoin pressed={objet.favori} label={`Favori : ${objet.nom}, ${objet.marque}`} onToggle={toggleFavori} />
+                {salle?.suiviConsommable && (
+                  <CorkToggle pressed={!!objet.consomme} label={`Consommé : ${objet.nom}, ${objet.marque}`} onToggle={toggleConsomme} />
+                )}
+              </span>
             </div>
 
             <div className="d-meta">
               <span className="it-date">{objet.dateAffichee}</span>
               <span className="pill">{euro.format(objet.prixAchat / 100)}</span>
+              {objet.prixRevente != null && (
+                <span className="pill pill--revente">
+                  <span className="pill-label">Est.</span>
+                  {euro.format(objet.prixRevente / 100)}
+                </span>
+              )}
             </div>
 
             <p className={`d-desc${descOuverte ? '' : ' clamp'}`} ref={descRef}>
@@ -280,7 +298,13 @@ export const ObjectSheet = forwardRef<ObjectSheetHandle, ObjectSheetProps>(funct
               <div>
                 <dt>Emplacement</dt>
                 <dd>
-                  {salle && <SalleIcone salle={salle} />} {salle ? `${salle.numero} · ${salle.nom}` : ''}
+                  {salle ? (
+                    <button type="button" className="link" onClick={voirDansCollection}>
+                      <SalleIcone salle={salle} /> {salle.numero} · {salle.nom}
+                    </button>
+                  ) : (
+                    ''
+                  )}
                 </dd>
               </div>
               {(objet.quantite ?? 1) > 1 && (
@@ -334,6 +358,17 @@ export const ObjectSheet = forwardRef<ObjectSheetHandle, ObjectSheetProps>(funct
                     </div>
                   )
                 })()}
+              {salle?.suiviConsommable && (
+                <div>
+                  <dt>Note</dt>
+                  <dd>
+                    <div className="fact-progression">
+                      <StarRating value={objet.note ?? 0} onChange={definirNote} />
+                      {objet.note != null && <span className="note">{objet.note} / 10</span>}
+                    </div>
+                  </dd>
+                </div>
+              )}
               {objet.reference && (
                 <div>
                   <dt>Référence</dt>

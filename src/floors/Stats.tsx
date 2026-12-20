@@ -250,11 +250,14 @@ export function Stats() {
   }
 
   const sallesParId = new Map(salles.map((s) => [s.id, s]))
-  const lignes = calculerLignesParSalle(salles, objets)
-  const valeurTotale = objets.reduce((total, o) => total + valeurAchat(o, sallesParId.get(o.salleId)), 0)
-  const objetsAvecRevente = objets.filter((o) => o.prixRevente != null)
+  // Un objet consommé (ex. bouteille bue) sort de tous les totaux/statistiques — il n'est plus
+  // « en cave », même s'il reste consultable (grisé) dans « Mes collections ».
+  const objetsActifs = objets.filter((o) => !o.consomme)
+  const lignes = calculerLignesParSalle(salles, objetsActifs)
+  const valeurTotale = objetsActifs.reduce((total, o) => total + valeurAchat(o, sallesParId.get(o.salleId)), 0)
+  const objetsAvecRevente = objetsActifs.filter((o) => o.prixRevente != null)
   const reventeTotale = objetsAvecRevente.reduce((total, o) => total + (valeurRevente(o, sallesParId.get(o.salleId)) ?? 0), 0)
-  const favorisCount = objets.filter((o) => o.favori).length
+  const favorisCount = objetsActifs.filter((o) => o.favori).length
 
   const lignesParNombre = [...lignes].sort((a, b) => b.nombre - a.nombre)
   const maxNombre = Math.max(...lignes.map((l) => l.nombre), 1)
@@ -263,11 +266,11 @@ export function Stats() {
   const lignesParRevente = [...lignes].sort((a, b) => b.totalRevente - a.totalRevente)
   const maxRevente = Math.max(...lignes.map((l) => l.totalRevente), 1)
 
-  const comptesParAnnee = grouperParAnnee(objets, (o) => quantiteTotale(o, sallesParId.get(o.salleId)))
+  const comptesParAnnee = grouperParAnnee(objetsActifs, (o) => quantiteTotale(o, sallesParId.get(o.salleId)))
   const maxParAnnee = Math.max(...comptesParAnnee.map(([, n]) => n), 1)
-  const totauxAchatParAnnee = grouperValeurAchatEtalee(objets, sallesParId)
+  const totauxAchatParAnnee = grouperValeurAchatEtalee(objetsActifs, sallesParId)
 
-  const objetPlusAncien = objets
+  const objetPlusAncien = objetsActifs
     .map((o) => ({ objet: o, annee: o.anneeCreation ?? o.achatAnnee }))
     .filter((c): c is { objet: Objet; annee: number } => c.annee != null)
     .reduce<{ objet: Objet; annee: number } | null>((plusAncien, c) => (!plusAncien || c.annee < plusAncien.annee ? c : plusAncien), null)

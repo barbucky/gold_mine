@@ -9,6 +9,7 @@ import { reordonnerSalles } from '../db/salles'
 import { chargerJeuDExemple } from '../db/seed'
 import { Vitrine } from '../components/Vitrine'
 import { FavoriteCoin } from '../components/FavoriteCoin'
+import { CorkToggle } from '../components/CorkToggle'
 import { SalleIcone } from '../components/SalleIcone'
 import { DragHandle } from '../components/DragHandle'
 import { useReducedMotion } from '../lib/useReducedMotion'
@@ -21,6 +22,9 @@ const euro = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR'
 type CollectionsProps = {
   onOpenObjet: (objetId: number, opener: HTMLElement | null) => void
   onOpenGestionSalles: () => void
+  /** Salle à ouvrir directement (ex. venant de la fiche d'un objet affichée à l'accueil) — lue
+   *  une seule fois au montage (ce composant est remonté à chaque fois qu'on revient sur cet étage). */
+  salleInitiale?: number | null
 }
 
 type StatsSalle = {
@@ -86,8 +90,8 @@ function RoomRow({ salle, stats, onOpen }: RoomRowProps) {
   )
 }
 
-export function Collections({ onOpenObjet, onOpenGestionSalles }: CollectionsProps) {
-  const [salleOuverteId, setSalleOuverteId] = useState<number | null>(null)
+export function Collections({ onOpenObjet, onOpenGestionSalles, salleInitiale }: CollectionsProps) {
+  const [salleOuverteId, setSalleOuverteId] = useState<number | null>(salleInitiale ?? null)
   const [tri, setTri] = useState<TriCle>('recent')
   const [filtreMarque, setFiltreMarque] = useState<string>('toutes')
   const [filtreAnnee, setFiltreAnnee] = useState<string>('toutes')
@@ -107,7 +111,9 @@ export function Collections({ onOpenObjet, onOpenGestionSalles }: CollectionsPro
   const statsParSalle = new Map<number, StatsSalle>()
   if (salles && objets) {
     for (const salle of salles) {
-      statsParSalle.set(salle.id!, calculerStats(objets.filter((o) => o.salleId === salle.id), salle))
+      // Un objet consommé ne compte plus dans les totaux actifs (il n'est plus « en cave »),
+      // même s'il reste visible (grisé) dans la liste de la salle.
+      statsParSalle.set(salle.id!, calculerStats(objets.filter((o) => o.salleId === salle.id && !o.consomme), salle))
     }
   }
 
@@ -168,6 +174,10 @@ export function Collections({ onOpenObjet, onOpenGestionSalles }: CollectionsPro
     await modifierObjet(objet.id!, { favori: !objet.favori })
   }
 
+  async function toggleConsomme(objet: Objet) {
+    await modifierObjet(objet.id!, { consomme: !objet.consomme })
+  }
+
   if (!salles || !objets) {
     return (
       <section className="floor">
@@ -213,7 +223,8 @@ export function Collections({ onOpenObjet, onOpenGestionSalles }: CollectionsPro
   const objetsDeLaSalle = trierObjets(objetsFiltres, tri)
   // Les indicateurs de la salle ouverte (nombre, total) suivent le filtre actif — pas le
   // précompte global de statsParSalle, qui lui reste utile tel quel pour la liste des salles.
-  const statsFiltrees = salleOuverte ? calculerStats(objetsFiltres, salleOuverte) : null
+  // Un objet consommé reste affiché dans la liste (grisé) mais sort des totaux actifs.
+  const statsFiltrees = salleOuverte ? calculerStats(objetsFiltres.filter((o) => !o.consomme), salleOuverte) : null
   const filtreActif = filtreMarque !== 'toutes' || filtreAnnee !== 'toutes' || filtresChampsActifs.length > 0
 
   return (
@@ -322,7 +333,7 @@ export function Collections({ onOpenObjet, onOpenGestionSalles }: CollectionsPro
               const progression = trouverProgression(objet, salleOuverte)
               const pourcent = progression ? pourcentageProgression(progression) : undefined
               return (
-                <li className="item" key={objet.id}>
+                <li className={`item${objet.consomme ? ' item--consomme' : ''}`} key={objet.id}>
                   <button className="item-open" type="button" onClick={(e) => onOpenObjet(objet.id!, e.currentTarget)}>
                     <span className="vit">
                       <Vitrine objetId={objet.id} iconeSalle={salleOuverte?.icone} complet={progression?.complet} />
@@ -344,11 +355,20 @@ export function Collections({ onOpenObjet, onOpenGestionSalles }: CollectionsPro
                       <span className="it-price">{euro.format(valeurAchatUnitaire(objet, salleOuverte) / 100)}</span>
                     </span>
                   </button>
-                  <FavoriteCoin
-                    pressed={objet.favori}
-                    label={`Favori : ${objet.nom}, ${objet.marque}`}
-                    onToggle={() => toggleFavori(objet)}
-                  />
+                  <span className="item-actions">
+                    <FavoriteCoin
+                      pressed={objet.favori}
+                      label={`Favori : ${objet.nom}, ${objet.marque}`}
+                      onToggle={() => toggleFavori(objet)}
+                    />
+                    {salleOuverte?.suiviConsommable && (
+                      <CorkToggle
+                        pressed={!!objet.consomme}
+                        label={`Consommé : ${objet.nom}, ${objet.marque}`}
+                        onToggle={() => toggleConsomme(objet)}
+                      />
+                    )}
+                  </span>
                 </li>
               )
             })}
